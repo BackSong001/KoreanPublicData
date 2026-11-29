@@ -1,7 +1,7 @@
 # 기술 요구사항 및 설계
 
 ## 구성
-프론트엔드는 Next.js App Router, TypeScript strict, Tailwind CSS, shadcn/ui, Lucide, TanStack Query 및 필요한 경우 Recharts를 사용한다. 백엔드는 Python 3.12+, FastAPI, Pydantic, httpx, PyMuPDF와 독립 실행 가능한 스케줄러를 사용한다. 저장소와 인증은 Supabase PostgreSQL 및 Auth, 스키마는 SQL 마이그레이션을 사용한다. 복잡한 에이전트 프레임워크는 필요할 때만 도입한다.
+프론트엔드는 Next.js App Router, TypeScript strict, Tailwind CSS, shadcn/ui, Lucide, TanStack Query 및 필요한 경우 Recharts를 사용한다. 백엔드는 Python 3.12+, FastAPI, Pydantic, httpx, PyMuPDF와 독립 실행 가능한 스케줄러를 사용한다. 저장소는 Supabase PostgreSQL, 스키마는 SQL 마이그레이션을 사용한다. 복잡한 에이전트 프레임워크는 필요할 때만 도입한다.
 
 수집기 → 정규화 → 중복 제거 → 문서 처리 → 순차 분석·근거 검증 → 저장의 책임을 분리한다. 원본 저장은 AI 처리와 독립시킨다. 스케줄러는 웹 서버와 별도로 실행할 수 있어야 하며 동시 실행을 방지한다. LLM은 교체 가능한 공통 인터페이스와 Mock 구현을 제공한다.
 
