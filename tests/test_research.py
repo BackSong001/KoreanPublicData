@@ -157,3 +157,49 @@ def test_irrelevant_archived_doc_hidden_everywhere(client):
         ).status_code
         == 422
     )
+
+
+def test_agent_packet_preserves_offsets_and_late_requirements(client):
+    from backend.ai_input import model_input, packet
+
+    doc, _ = api.document("company-yard")
+    doc["description"] = ("앞부분 " * 250 + "\n") * 35 + "센서 데이터를 연동해야 한다."
+    record = packet(doc, True)
+    assert record["mock"] and "saved" not in record
+    for p in record["passages"]:
+        assert p["text"] == doc[p["field"]][p["start"] : p["end"]]
+    subset = model_input(record)["passages"]
+    assert subset[-1]["text"].endswith("센서 데이터를 연동해야 한다.")
+    assert sum(len(p["text"]) for p in subset) <= 14000
+    assert packet({**doc, "description": ""}, True)["basis"] == "title_only"
+
+
+def test_hwpx_agent_evidence(client, monkeypatch):
+    import io
+    import zipfile
+
+    from backend import ai_input
+    from backend.attachments import read_sections
+
+    raw = io.BytesIO()
+    with zipfile.ZipFile(raw, "w") as archive:
+        archive.writestr(
+            "Contents/section1.xml", '<p xmlns="urn:test"><t>센서 연결</t></p>'
+        )
+    sections = read_sections(raw.getvalue(), "규격 문서")
+    assert sections == [("Contents/section1.xml", "센서 연결")]
+    monkeypatch.setattr(ai_input, "official_sections", lambda *_: sections)
+    doc, _ = api.document("company-yard")
+    doc.update(
+        description="",
+        attachments=[{"name": "규격 문서", "url": "https://www.g2b.go.kr/example"}],
+    )
+    record = ai_input.with_attachment(ai_input.packet(doc, False), doc)
+    assert record["basis"] == "attachment_excerpt"
+    p = record["passages"][-1]
+    assert (p["id"], p["section"], p["text"], p["url"]) == (
+        2,
+        sections[0][0],
+        sections[0][1],
+        doc["attachments"][0]["url"],
+    )
